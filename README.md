@@ -27,7 +27,9 @@ Stockfish had 0.1 seconds a move. Its limited levels are not human ratings, so r
 
 The options show what the NES is thinking, let it think on your time, set a clock for each side (up to 60 minutes for 60 moves), and start a new game.
 
-Known limits: your pawns always promote to queens, and draws by repetition or the 50-move rule are not announced. It has been tested in emulators, not yet on a real console.
+When your pawn promotes, choose the piece with left and right, then press A.
+
+Known limits: draws by repetition or the 50-move rule are not announced. It has been tested in emulators, not yet on a real console.
 
 ## How it works
 

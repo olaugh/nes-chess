@@ -1,7 +1,7 @@
 /* NES front end of the chess engine (MMC3, 8 KB PRG-RAM, 256 KB CHR-ROM).
  *
- * Human play: the D-pad moves the cursor, A picks up and drops a piece (pawns promote to
- * queens), B cancels, Select hands the side to move to the engine, Start opens the options: showing what
+ * Human play: the D-pad moves the cursor, A picks up and drops a piece (a pawn
+ * that promotes asks to what), B cancels, Select hands the side to move to the engine, Start opens the options: showing what
  * the engine thinks, letting it think on the person's time (pondering), both clocks, and a new game.
  * The engine plays 60 moves in 10 minutes, or as chosen, spending more where the choice is hard. The
  * person's clock counts the time used, or runs down like the engine's if a limit is chosen: then
@@ -71,6 +71,7 @@ enum { IDLE, PONDER, THINK };
 static u8 act; /* what the person wants: ends the search, and the turn */
 enum { NOTHING, MOVE, SWAP, OPTIONS, HARNESS, FLAG };
 static u8 act_from, act_to; /* MOVE */
+static u8 choosing; /* what the person's pawn becomes, while that is being chosen; else 0 */
 static u8 opt_show, opt_ponder;
 static u8 opt_you, opt_nes; /* the clocks: which of minutes[] for 60 moves; 0: no limit, for the person only */
 static u8 human_side, harness, menu_on;
@@ -111,7 +112,7 @@ static u16 ponder_from; /* frames when the search on the guess began, */
 static u8 ponder_sec;   /* and how long it has pondered: seconds, 255 at most */
 
 #define KEEP BOOK_SECTION("rodata")
-#define TEXT(name, s) static const char name[] KEEP = s
+#define TEXT(name, s) static const char name[] = s /* in the fixed bank, which has the room */
 TEXT(T_YOURS, "YOUR MOVE");
 TEXT(T_BOOK, "FROM THE BOOK. YOUR MOVE");
 TEXT(T_THINK, "THINKING...");
@@ -300,10 +301,15 @@ BOOK_CODE static void draw_row(u8 y) {
             number(nodes, 1);
             outs(" SCORE ");
             score_text();
+        } else if (choosing) {
+            outs("PROMOTE TO ");
+            outs(choosing == QUEEN ? "QUEEN" : choosing == ROOK ? "ROOK" : choosing == BISHOP ? "BISHOP" : "KNIGHT");
         } else if (msg)
             outs(msg);
         else if (!move_no)
             outs("SELECT: THE NES MOVES");
+    } else if (choosing) {
+        if (y == BEST_AT) outs("LEFT/RIGHT  A: OK  B: BACK");
     } else if (!harness && (!move_no || over == 2)) {
         if (y == BEST_AT) outs(over ? "START: NEW GAME" : "START: OPTIONS");
     } else if (opt_show && !harness) {
@@ -529,7 +535,17 @@ BOOK_CODE static u8 ui_tick(void) {
         if (ui_mode != IDLE && opt_show) ui_dirty |= ROW(NODES_AT);
     }
     u8 t = pressed();
-    if (t) {
+    if (choosing) {
+        if (!t || act)
+            ;
+        else if (t & PAD_A) act = MOVE;
+        else if (t & PAD_B) act = SWAP; /* or not to move after all */
+        else {
+            if (t & PAD_RIGHT && --choosing < KNIGHT) choosing = QUEEN;
+            if (t & PAD_LEFT && ++choosing > QUEEN) choosing = KNIGHT;
+            ui_dirty |= ROW(MSG_AT);
+        }
+    } else if (t) {
         if (t & PAD_START && act != FLAG) act = OPTIONS;
         if (t & PAD_LEFT && cur_f > 0) cur_f--;
         if (t & PAD_RIGHT && cur_f < 7) cur_f++;
@@ -546,7 +562,7 @@ BOOK_CODE static u8 ui_tick(void) {
                 if (p && COLOR(p) == human_side)
                     sel = sq;
                 else if (sel != NOSQ) {
-                    if (ui_mode == PONDER && sel == guess.from && sq == guess.to)
+                    if (ui_mode == PONDER && sel == guess.from && sq == guess.to && !(guess.flag & 7))
                         guessed();
                     else {
                         act = MOVE;
@@ -826,6 +842,24 @@ BOOK_CODE static void engine_turn(void) {
     engine_done();
 }
 
+/* The person's pawn promotes: to what? MOVE when that is settled (in `now`). The clock runs. */
+BOOK_CODE static u8 choose(void) {
+    choosing = QUEEN;
+    ui_dirty |= ROW(MSG_AT) | ROW(BEST_AT) | ROW(NODES_AT);
+    your_clock();
+    while (!act) {
+        next_frame();
+        ui_tick();
+    }
+    stop_your_clock();
+    now.flag = (now.flag & ~7) | choosing;
+    choosing = 0;
+    ui_dirty |= ROW(MSG_AT) | ROW(BEST_AT) | ROW(NODES_AT);
+    u8 a = act;
+    act = NOTHING;
+    return a;
+}
+
 /* Until the person has done something, with the engine pondering if it is to. */
 BOOK_CODE static void person_turn(void) {
     static char name[8];
@@ -861,14 +895,17 @@ BOOK_CODE static void person_turn(void) {
     a = act;
     act = NOTHING;
     if (a == MOVE) {
-        if (engine(LEGAL)) game_move(name);
+        if (engine(LEGAL)) {
+            if (now.flag & 7) a = choose();
+            if (a == MOVE) game_move(name);
+        }
         draw_cursor();
     } else if (a == SWAP) {
         human_side ^= 1;
         ui_dirty |= CLOCKS;
     } else if (a == OPTIONS)
         options();
-    else if (a == FLAG) {
+    if (a == FLAG) {
         sel = NOSQ;
         time_lost(T_LOST);
         draw_cursor();
