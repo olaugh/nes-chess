@@ -1,0 +1,5 @@
+build/
+nes/tables.h
+nes/pst_sets.bin
+__pycache__/
+.DS_Store

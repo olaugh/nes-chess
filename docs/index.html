@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NES Chess</title>
+<meta name="description" content="A strong chess engine that runs on an unmodified Nintendo Entertainment System. Play it in your browser.">
+<style>
+  :root { --bg:#17120e; --panel:#221a14; --line:#4a3728; --text:#f3e6d3; --dim:#bda88d; --green:#4cd020; --wood:#b35300; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:17px/1.55 system-ui,sans-serif; }
+  main { max-width:820px; margin:0 auto; padding:20px 16px 48px; }
+  h1 { font:700 30px/1.1 ui-monospace,Menlo,Consolas,monospace; margin:0 0 4px; }
+  h2 { font-size:20px; margin:32px 0 8px; }
+  p { margin:0 0 12px; } .dim { color:var(--dim); }
+  a { color:var(--green); }
+  #screen { display:block; width:100%; max-width:min(768px, 88vh); margin:16px auto 0; aspect-ratio:256/240; background:#000;
+    image-rendering:pixelated; border:1px solid var(--line); }
+  #status { min-height:1.6em; margin:8px 0 0; text-align:center; color:var(--dim); }
+  #pad { display:none; justify-content:space-between; align-items:center; gap:8px; margin:12px 0; touch-action:none; user-select:none; -webkit-user-select:none; }
+  @media (pointer:coarse) { #pad { display:flex; } }
+  #pad button { font:700 15px system-ui,sans-serif; color:var(--text); background:var(--panel); border:1px solid var(--line); border-radius:8px;
+    min-width:48px; min-height:48px; padding:0 8px; touch-action:none; -webkit-touch-callout:none; }
+  #pad button.on { background:var(--wood); }
+  .dpad { display:grid; grid-template-columns:repeat(3,48px); grid-template-rows:repeat(3,48px); }
+  .mid { display:flex; flex-direction:column; gap:8px; } .ab { display:flex; gap:10px; }
+  #pad .ab button { width:60px; height:60px; border-radius:50%; }
+  table { border-collapse:collapse; width:100%; } td,th { text-align:left; padding:7px 10px 7px 0; border-bottom:1px solid var(--line); vertical-align:top; }
+  kbd { font:14px ui-monospace,Menlo,Consolas,monospace; background:var(--panel); border:1px solid var(--line); border-radius:4px; padding:1px 6px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>NES Chess</h1>
+  <p class="dim">A chess engine for the 1985 Nintendo Entertainment System, running here in an emulator.</p>
+  <canvas id="screen" width="256" height="240" aria-label="NES screen"></canvas>
+  <p id="status" role="status">Loading…</p>
+  <div id="pad">
+    <div class="dpad">
+      <button data-b="UP" style="grid-area:1/2" aria-label="Up">▲</button>
+      <button data-b="LEFT" style="grid-area:2/1" aria-label="Left">◀</button>
+      <button data-b="RIGHT" style="grid-area:2/3" aria-label="Right">▶</button>
+      <button data-b="DOWN" style="grid-area:3/2" aria-label="Down">▼</button>
+    </div>
+    <div class="mid"><button data-b="SELECT">Select</button><button data-b="START">Start</button></div>
+    <div class="ab"><button data-b="B">B</button><button data-b="A">A</button></div>
+  </div>
+
+  <h2>Controls</h2>
+  <table>
+    <tr><th>NES</th><th>Keyboard</th><th>What it does</th></tr>
+    <tr><td>D-pad</td><td><kbd>arrow keys</kbd></td><td>Move the cursor</td></tr>
+    <tr><td>A</td><td><kbd>X</kbd> or <kbd>Space</kbd></td><td>Pick up a piece, then put it down</td></tr>
+    <tr><td>B</td><td><kbd>Z</kbd></td><td>Cancel</td></tr>
+    <tr><td>Start</td><td><kbd>Enter</kbd></td><td>Options: clocks, show thinking, pondering, new game</td></tr>
+    <tr><td>Select</td><td><kbd>Shift</kbd></td><td>The NES moves for you. Press it first to play Black.</td></tr>
+  </table>
+  <p class="dim" style="margin-top:12px">USB and Bluetooth gamepads work too: press a button to wake one up. By default the NES takes 10 minutes for 60 moves. For an easier game, give it less time in the options. The game pauses when this tab is hidden.</p>
+
+  <h2>Get the cartridge</h2>
+  <p><a href="nes-chess.nes" download>Download the ROM</a> (768 KB) for your own emulator. The <a href="https://github.com/olaugh/nes-chess">source code is on GitHub</a>.</p>
+  <p class="dim">Emulation by <a href="https://github.com/bfirsh/jsnes">jsnes</a> (<a href="jsnes-LICENSE.txt">Apache License 2.0</a>). This is a hobby project and is not connected with Nintendo.</p>
+</main>
+<script src="jsnes.min.js"></script>
+<script src="play.js"></script>
+</body>
+</html>
